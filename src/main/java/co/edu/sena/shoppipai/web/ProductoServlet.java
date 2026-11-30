@@ -1,0 +1,182 @@
+package co.edu.sena.shoppipai.web;
+
+import co.edu.sena.shoppipai.datos.ProductoDAO;
+import co.edu.sena.shoppipai.modelo.Producto;
+
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServlet;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Controlador del catálogo de productos de Shoppipai.
+ *
+ * <p>Atiende las peticiones GET de consulta y las peticiones POST de creación,
+ * actualización y eliminación. Después de un POST exitoso redirige con el patrón
+ * Post/Redirect/Get para evitar envíos duplicados.</p>
+ */
+public class ProductoServlet extends HttpServlet {
+
+    private static final long serialVersionUID = 1L;
+    private static final String VISTA_LISTA = "/WEB-INF/vistas/lista.jsp";
+    private static final String VISTA_FORMULARIO = "/WEB-INF/vistas/formulario.jsp";
+    private static final String VISTA_BITACORA = "/WEB-INF/vistas/bitacora.jsp";
+
+    private static final ProductoDAO PRODUCTO_DAO = new ProductoDAO();
+
+    @Override
+    protected void doGet(HttpServletRequest peticion, HttpServletResponse respuesta)
+            throws ServletException, IOException {
+        String accion = Optional.ofNullable(peticion.getParameter("accion")).orElse("listar");
+        try {
+            switch (accion) {
+                case "listar" -> listar(peticion, respuesta);
+                case "nuevo" -> mostrarFormulario(peticion, respuesta, new Producto(), "crear", List.of());
+                case "editar" -> mostrarEdicion(peticion, respuesta);
+                case "bitacora" -> peticion.getRequestDispatcher(VISTA_BITACORA).forward(peticion, respuesta);
+                default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                        "Acción GET no reconocida: " + accion);
+            }
+        } catch (SQLException excepcion) {
+            throw new ServletException("No fue posible consultar el catálogo de productos.", excepcion);
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest peticion, HttpServletResponse respuesta)
+            throws ServletException, IOException {
+        String accion = Optional.ofNullable(peticion.getParameter("accion")).orElse("");
+        try {
+            switch (accion) {
+                case "crear" -> guardar(peticion, respuesta, true);
+                case "actualizar" -> guardar(peticion, respuesta, false);
+                case "eliminar" -> eliminar(peticion, respuesta);
+                default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
+                        "Acción POST no reconocida: " + accion);
+            }
+        } catch (SQLException excepcion) {
+            throw new ServletException("No fue posible guardar los cambios en el catálogo.", excepcion);
+        }
+    }
+
+    private void listar(HttpServletRequest peticion, HttpServletResponse respuesta)
+            throws SQLException, ServletException, IOException {
+        peticion.setAttribute("productos", PRODUCTO_DAO.listar());
+        peticion.getRequestDispatcher(VISTA_LISTA).forward(peticion, respuesta);
+    }
+
+    private void mostrarEdicion(HttpServletRequest peticion, HttpServletResponse respuesta)
+            throws SQLException, ServletException, IOException {
+        int id = parsearEntero(peticion.getParameter("id"), -1);
+        if (id <= 0) {
+            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            return;
+        }
+        Optional<Producto> producto = PRODUCTO_DAO.buscarPorId(id);
+        if (producto.isEmpty()) {
+            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            return;
+        }
+        mostrarFormulario(peticion, respuesta, producto.get(), "actualizar", List.of());
+    }
+
+    private void guardar(HttpServletRequest peticion, HttpServletResponse respuesta, boolean creacion)
+            throws SQLException, ServletException, IOException {
+        List<String> errores = new ArrayList<>();
+        Producto producto = leerProducto(peticion, errores);
+        if (creacion) {
+            producto.setId(0);
+        } else if (producto.getId() <= 0) {
+            errores.add("No se indicó el producto que se desea actualizar.");
+        }
+
+        if (errores.isEmpty()) {
+            int filas = creacion ? PRODUCTO_DAO.insertar(producto) : PRODUCTO_DAO.actualizar(producto);
+            if (filas == 1) {
+                String aviso = creacion ? "creado" : "actualizado";
+                respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=" + aviso);
+                return;
+            }
+            errores.add("No se encontró el producto solicitado.");
+        }
+        mostrarFormulario(peticion, respuesta, producto,
+                creacion ? "crear" : "actualizar", errores);
+    }
+
+    private void eliminar(HttpServletRequest peticion, HttpServletResponse respuesta)
+            throws SQLException, IOException {
+        int id = parsearEntero(peticion.getParameter("id"), -1);
+        if (id <= 0) {
+            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            return;
+        }
+        int filas = PRODUCTO_DAO.eliminar(id);
+        String aviso = filas == 1 ? "eliminado" : "no_encontrado";
+        respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=" + aviso);
+    }
+
+    private void mostrarFormulario(HttpServletRequest peticion, HttpServletResponse respuesta,
+                                   Producto producto, String modo, List<String> errores)
+            throws ServletException, IOException {
+        peticion.setAttribute("producto", producto);
+        peticion.setAttribute("modo", modo);
+        peticion.setAttribute("errores", errores);
+        peticion.getRequestDispatcher(VISTA_FORMULARIO).forward(peticion, respuesta);
+    }
+
+    private Producto leerProducto(HttpServletRequest peticion, List<String> errores) {
+        Producto producto = new Producto();
+        producto.setId(parsearEntero(peticion.getParameter("id"), 0));
+        producto.setModelo(limpiar(peticion.getParameter("modelo")));
+        producto.setMarca(limpiar(peticion.getParameter("marca")));
+
+        if (producto.getModelo().isEmpty()) {
+            errores.add("El modelo es obligatorio.");
+        }
+        if (producto.getMarca().isEmpty()) {
+            errores.add("La marca es obligatoria.");
+        }
+
+        String precio = limpiar(peticion.getParameter("precio"));
+        if (precio.isEmpty()) {
+            errores.add("El precio es obligatorio.");
+        } else {
+            try {
+                BigDecimal valor = new BigDecimal(precio);
+                if (valor.signum() <= 0) {
+                    errores.add("El precio debe ser mayor que cero.");
+                } else {
+                    producto.setPrecio(valor);
+                }
+            } catch (NumberFormatException excepcion) {
+                errores.add("El precio debe ser un número válido, por ejemplo 189900.");
+            }
+        }
+
+        int stock = parsearEntero(peticion.getParameter("stock"), -1);
+        if (stock < 0) {
+            errores.add("El stock debe ser un número entero mayor o igual a cero.");
+        } else {
+            producto.setStock(stock);
+        }
+        return producto;
+    }
+
+    private String limpiar(String valor) {
+        return valor == null ? "" : valor.trim();
+    }
+
+    private int parsearEntero(String valor, int porDefecto) {
+        try {
+            return Integer.parseInt(limpiar(valor));
+        } catch (NumberFormatException excepcion) {
+            return porDefecto;
+        }
+    }
+}
