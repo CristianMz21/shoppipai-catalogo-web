@@ -1,0 +1,10 @@
+<%@ page pageEncoding="UTF-8" %>
+</main>
+<footer class="pie">
+    <div class="contenedor pie-contenido">
+        <p>SENA · Tecnología en Análisis y Desarrollo de Software · Ficha 3336101</p>
+        <p>Evidencia GA7-220501096-AA2-EV02 · Método HTTP: <strong>${pageContext.request.method}</strong></p>
+    </div>
+</footer>
+</body>
+</html>
