@@ -1,0 +1,12 @@
+Bibliotecas de la aplicación
+============================
+
+mysql-connector-j-8.4.0.jar
+    Driver JDBC oficial de MySQL. Se copia a WEB-INF/lib durante la compilación.
+
+jstl-1.2.jar
+    Implementación de Jakarta Standard Tag Library 1.2 (JSTL), usada por las
+    vistas JSP para iterar colecciones y formatear valores.
+
+Ambas bibliotecas se distribuyen con el proyecto para que el docente pueda
+compilar y desplegar sin descargar dependencias adicionales.
