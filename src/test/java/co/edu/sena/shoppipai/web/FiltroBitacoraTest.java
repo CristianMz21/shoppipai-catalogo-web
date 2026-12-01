@@ -32,7 +32,7 @@ class FiltroBitacoraTest {
     private Deque<RegistroPeticion> bitacora;
 
     @BeforeEach
-    void preparar() throws Exception {
+    void preparar() {
         filtro = new FiltroBitacora();
         solicitud = mock(HttpServletRequest.class);
         respuesta = mock(HttpServletResponse.class);
@@ -82,7 +82,7 @@ class FiltroBitacoraTest {
     }
 
     @Test
-    void noFallaSiElContextoNoTieneBitacora() throws Exception {
+    void noFallaSiElContextoNoTieneBitacora() {
         when(contexto.getAttribute(FiltroBitacora.ATRIBUTO)).thenReturn(null);
 
         assertDoesNotThrow(() -> filtro.doFilter(solicitud, respuesta, cadena));

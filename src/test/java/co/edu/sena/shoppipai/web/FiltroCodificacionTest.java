@@ -6,6 +6,7 @@ import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -28,7 +29,11 @@ class FiltroCodificacionTest {
 
     @Test
     void initYDestroyNoRequierenConfiguracion() {
-        filtro.init(mock(FilterConfig.class));
-        filtro.destroy();
+        FilterConfig config = mock(FilterConfig.class);
+
+        assertDoesNotThrow(() -> {
+            filtro.init(config);
+            filtro.destroy();
+        });
     }
 }
