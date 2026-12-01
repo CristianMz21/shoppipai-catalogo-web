@@ -49,10 +49,10 @@ no conoce peticiones HTTP.
 ## Tecnologías
 
 - Java 21 (Temurin)
-- Apache Tomcat 9.0
+- Apache Tomcat 10.1.61 (Jakarta EE 10)
 - MySQL 8.0
 - JDBC con MySQL Connector/J 8.4.0
-- JSP 2.3, JSTL 1.2, EL 3.0
+- Jakarta Servlet 6.0, Jakarta Server Pages 3.1, JSTL 3.0, EL 5.0
 - Git y GitHub
 
 ## Puesta en marcha
@@ -76,12 +76,13 @@ La conexión se puede ajustar con las variables de entorno `SHOPPIPAI_DB_URL`,
 ### 2. Compilación
 
 ```bash
-export TOMCAT_HOME=/ruta/a/apache-tomcat-9
 ./compilar.sh
 ```
 
-El script compila las clases, copia los recursos web y genera
-`dist/shoppipai-catalogo-web.war`.
+El script detecta las APIs de Tomcat 10.1 (Fedora: `tomcat-servlet-6.0-api` y
+`tomcat-jsp-3.1-api` en `/usr/share/tomcat/lib` o `/usr/share/java`), compila las
+clases, copia los recursos web y genera `dist/shoppipai-catalogo-web.war`.
+Si Tomcat está en otra ruta: `export TOMCAT_HOME=/ruta/a/apache-tomcat-10.1`.
 
 ### 3. Despliegue
 
@@ -89,8 +90,11 @@ El script compila las clases, copia los recursos web y genera
 ./desplegar.sh
 ```
 
-La aplicación queda disponible en
-<http://localhost:8080/shoppipai-catalogo-web/>.
+El script crea un `CATALINA_BASE` propio del usuario en `../tomcat-base` (con las
+bibliotecas y la configuración del Tomcat instalado), despliega el WAR, inicia el
+servidor y espera a que responda. La aplicación queda disponible en
+<http://localhost:8080/shoppipai-catalogo-web/>. Se puede cambiar el puerto con
+`PUERTO=8081 ./desplegar.sh` y la ruta base con `CATALINA_BASE=/ruta/base`.
 
 ## Rutas
 

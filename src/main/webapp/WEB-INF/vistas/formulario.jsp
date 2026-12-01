@@ -1,5 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="esCreacion" value="${modo eq 'crear'}" />
 <c:set var="titulo" value="${esCreacion ? 'Nuevo producto' : 'Editar producto'}" scope="request" />
 <%@ include file="/WEB-INF/includes/cabecera.jspf" %>
