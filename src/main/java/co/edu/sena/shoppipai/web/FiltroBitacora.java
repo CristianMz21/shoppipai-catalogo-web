@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -55,7 +56,7 @@ public class FiltroBitacora implements Filter {
         }
         Deque<RegistroPeticion> bitacora = (Deque<RegistroPeticion>) valor;
         RegistroPeticion registro = new RegistroPeticion(
-                LocalTime.now().format(FORMATO_HORA),
+                LocalTime.now(ZoneId.systemDefault()).format(FORMATO_HORA),
                 solicitud.getMethod(),
                 ruta,
                 describirParametros(solicitud),

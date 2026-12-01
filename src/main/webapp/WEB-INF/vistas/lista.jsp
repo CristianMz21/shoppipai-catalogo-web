@@ -14,7 +14,7 @@
 </div>
 
 <c:if test="${not empty param.aviso}">
-    <div class="aviso" role="status">
+    <output class="aviso">
         <c:choose>
             <c:when test="${param.aviso eq 'creado'}">El producto se registró correctamente en la base de datos.</c:when>
             <c:when test="${param.aviso eq 'actualizado'}">El producto se actualizó correctamente.</c:when>
@@ -22,7 +22,7 @@
             <c:when test="${param.aviso eq 'no_encontrado'}">No se encontró el producto solicitado.</c:when>
             <c:otherwise>Operación completada.</c:otherwise>
         </c:choose>
-    </div>
+    </output>
 </c:if>
 
 <c:choose>

@@ -24,6 +24,9 @@ import java.util.Optional;
 public class ProductoServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+    private static final String ACCION_CREAR = "crear";
+    private static final String ACCION_ACTUALIZAR = "actualizar";
+    private static final String RUTA_NO_ENCONTRADO = "/productos?aviso=no_encontrado";
     private static final String VISTA_LISTA = "/WEB-INF/vistas/lista.jsp";
     private static final String VISTA_FORMULARIO = "/WEB-INF/vistas/formulario.jsp";
     private static final String VISTA_BITACORA = "/WEB-INF/vistas/bitacora.jsp";
@@ -37,7 +40,7 @@ public class ProductoServlet extends HttpServlet {
         try {
             switch (accion) {
                 case "listar" -> listar(peticion, respuesta);
-                case "nuevo" -> mostrarFormulario(peticion, respuesta, new Producto(), "crear", List.of());
+                case "nuevo" -> mostrarFormulario(peticion, respuesta, new Producto(), ACCION_CREAR, List.of());
                 case "editar" -> mostrarEdicion(peticion, respuesta);
                 case "bitacora" -> peticion.getRequestDispatcher(VISTA_BITACORA).forward(peticion, respuesta);
                 default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
@@ -54,8 +57,8 @@ public class ProductoServlet extends HttpServlet {
         String accion = Optional.ofNullable(peticion.getParameter("accion")).orElse("");
         try {
             switch (accion) {
-                case "crear" -> guardar(peticion, respuesta, true);
-                case "actualizar" -> guardar(peticion, respuesta, false);
+                case ACCION_CREAR -> guardar(peticion, respuesta, true);
+                case ACCION_ACTUALIZAR -> guardar(peticion, respuesta, false);
                 case "eliminar" -> eliminar(peticion, respuesta);
                 default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
                         "Acción POST no reconocida: " + accion);
@@ -75,15 +78,15 @@ public class ProductoServlet extends HttpServlet {
             throws SQLException, ServletException, IOException {
         int id = parsearEntero(peticion.getParameter("id"), -1);
         if (id <= 0) {
-            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
         }
         Optional<Producto> producto = PRODUCTO_DAO.buscarPorId(id);
         if (producto.isEmpty()) {
-            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
         }
-        mostrarFormulario(peticion, respuesta, producto.get(), "actualizar", List.of());
+        mostrarFormulario(peticion, respuesta, producto.get(), ACCION_ACTUALIZAR, List.of());
     }
 
     private void guardar(HttpServletRequest peticion, HttpServletResponse respuesta, boolean creacion)
@@ -106,14 +109,14 @@ public class ProductoServlet extends HttpServlet {
             errores.add("No se encontró el producto solicitado.");
         }
         mostrarFormulario(peticion, respuesta, producto,
-                creacion ? "crear" : "actualizar", errores);
+                creacion ? ACCION_CREAR : ACCION_ACTUALIZAR, errores);
     }
 
     private void eliminar(HttpServletRequest peticion, HttpServletResponse respuesta)
             throws SQLException, IOException {
         int id = parsearEntero(peticion.getParameter("id"), -1);
         if (id <= 0) {
-            respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=no_encontrado");
+            respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
         }
         int filas = PRODUCTO_DAO.eliminar(id);

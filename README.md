@@ -144,6 +144,17 @@ git log --oneline --graph --decorate
 
 Repositorio remoto: <https://github.com/CristianMz21/shoppipai-catalogo-web>
 
+## Calidad del código
+
+El proyecto se analiza con SonarQube (`sonar-project.properties`). El token no se
+versiona; se pasa por variable de entorno:
+
+```bash
+./compilar.sh
+export SONAR_TOKEN=<token>
+sonar-scanner
+```
+
 ## Autor
 
 Cristian Zaid Arellano Muñoz  
