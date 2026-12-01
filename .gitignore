@@ -23,3 +23,6 @@ logs/
 # Salida del analisis estatico
 .scannerwork/
 sonar-report/
+
+# Dependencias de prueba descargadas
+.test-libs/

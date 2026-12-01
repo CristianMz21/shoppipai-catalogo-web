@@ -2,6 +2,7 @@ package co.edu.sena.shoppipai.datos;
 
 import co.edu.sena.shoppipai.modelo.Producto;
 
+import java.io.Serializable;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,7 +19,9 @@ import java.util.Optional;
  * y los recursos se cierran con {@code try-with-resources}. El DAO no conoce
  * peticiones HTTP: recibe y devuelve objetos {@link Producto}.</p>
  */
-public class ProductoDAO {
+public class ProductoDAO implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private static final String SQL_LISTAR =
             "SELECT id, modelo, marca, precio, stock FROM producto ORDER BY id";

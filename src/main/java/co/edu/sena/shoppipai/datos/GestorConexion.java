@@ -7,9 +7,12 @@ import java.sql.SQLException;
 /**
  * Centraliza la obtención de conexiones JDBC hacia la base de datos de Shoppipai.
  *
- * <p>La URL, el usuario y la clave se pueden sobrescribir con las variables de
- * entorno {@code SHOPPIPAI_DB_URL}, {@code SHOPPIPAI_DB_USER} y
- * {@code SHOPPIPAI_DB_PASSWORD}. Los valores por defecto corresponden al
+ * <p>La URL, el usuario y la clave se pueden sobrescribir con las propiedades
+ * de sistema {@code shoppipai.db.url}, {@code shoppipai.db.user} y
+ * {@code shoppipai.db.password}, o con las variables de entorno
+ * {@code SHOPPIPAI_DB_URL}, {@code SHOPPIPAI_DB_USER} y
+ * {@code SHOPPIPAI_DB_PASSWORD}. Las propiedades de sistema tienen prioridad y
+ * permiten aislar las pruebas. Los valores por defecto corresponden al
  * contenedor local de desarrollo descrito en el README.</p>
  */
 public final class GestorConexion {
@@ -20,9 +23,9 @@ public final class GestorConexion {
     private static final String USUARIO_POR_DEFECTO = "shoppipai";
     private static final String CLAVE_POR_DEFECTO = "shoppipai2026";
 
-    private static final String URL = valor("SHOPPIPAI_DB_URL", URL_POR_DEFECTO);
-    private static final String USUARIO = valor("SHOPPIPAI_DB_USER", USUARIO_POR_DEFECTO);
-    private static final String CLAVE = valor("SHOPPIPAI_DB_PASSWORD", CLAVE_POR_DEFECTO);
+    private static final String URL = valor("shoppipai.db.url", "SHOPPIPAI_DB_URL", URL_POR_DEFECTO);
+    private static final String USUARIO = valor("shoppipai.db.user", "SHOPPIPAI_DB_USER", USUARIO_POR_DEFECTO);
+    private static final String CLAVE = valor("shoppipai.db.password", "SHOPPIPAI_DB_PASSWORD", CLAVE_POR_DEFECTO);
 
     static {
         try {
@@ -50,8 +53,11 @@ public final class GestorConexion {
         return DriverManager.getConnection(URL, USUARIO, CLAVE);
     }
 
-    private static String valor(String variable, String porDefecto) {
-        String valor = System.getenv(variable);
-        return valor == null || valor.isBlank() ? porDefecto : valor;
+    private static String valor(String propiedad, String variable, String porDefecto) {
+        String valor = System.getProperty(propiedad);
+        if (valor == null) {
+            valor = System.getenv(variable);
+        }
+        return valor == null ? porDefecto : valor;
     }
 }

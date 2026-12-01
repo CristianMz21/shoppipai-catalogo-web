@@ -36,10 +36,13 @@ shoppipai-catalogo-web/
 │       ├── web.xml                   Configuración de servlet, filtros y errores
 │       ├── includes/                 Cabecera y pie reutilizables
 │       └── vistas/                   lista.jsp, formulario.jsp, bitacora.jsp, error.jsp
+├── src/test/java/                    Pruebas unitarias con JUnit 5 y Mockito
 ├── db/esquema.sql                    Base de datos y datos iniciales
 ├── lib/                              Driver JDBC de MySQL y JSTL
 ├── compilar.sh                       Compilación y empaquetado del WAR
-└── desplegar.sh                      Despliegue en Tomcat
+├── desplegar.sh                      Despliegue en Tomcat
+├── descargar-pruebas.sh              Dependencias de prueba con checksum
+└── probar.sh                         Pruebas, cobertura y reporte JaCoCo
 ```
 
 La aplicación sigue una separación en capas: **modelo** (datos), **datos** (persistencia),
@@ -146,14 +149,27 @@ Repositorio remoto: <https://github.com/CristianMz21/shoppipai-catalogo-web>
 
 ## Calidad del código
 
+Las pruebas unitarias se ejecutan con JUnit 5 y Mockito, y la cobertura se mide con
+JaCoCo. `probar.sh` descarga las dependencias de prueba (versiones fijas y SHA-256),
+compila, ejecuta los 45 casos y genera los reportes en `build/jacoco/` y
+`build/test-results/`:
+
+```bash
+./probar.sh
+```
+
 El proyecto se analiza con SonarQube (`sonar-project.properties`). El token no se
 versiona; se pasa por variable de entorno:
 
 ```bash
-./compilar.sh
+./probar.sh
 export SONAR_TOKEN=<token>
 sonar-scanner
 ```
+
+El análisis importa la cobertura de JaCoCo y los resultados de JUnit. Estado actual:
+0 bugs, 0 vulnerabilidades, 0 code smells, cobertura de líneas del 93,5 % y
+Quality Gate en OK.
 
 ## Autor
 

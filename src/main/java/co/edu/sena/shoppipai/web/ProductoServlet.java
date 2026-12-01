@@ -13,6 +13,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controlador del catálogo de productos de Shoppipai.
@@ -24,6 +26,8 @@ import java.util.Optional;
 public class ProductoServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+    private static final Logger REGISTRO = Logger.getLogger(ProductoServlet.class.getName());
+
     private static final String ACCION_CREAR = "crear";
     private static final String ACCION_ACTUALIZAR = "actualizar";
     private static final String RUTA_NO_ENCONTRADO = "/productos?aviso=no_encontrado";
@@ -31,11 +35,24 @@ public class ProductoServlet extends HttpServlet {
     private static final String VISTA_FORMULARIO = "/WEB-INF/vistas/formulario.jsp";
     private static final String VISTA_BITACORA = "/WEB-INF/vistas/bitacora.jsp";
 
-    private static final ProductoDAO PRODUCTO_DAO = new ProductoDAO();
+    private final ProductoDAO productoDAO;
+
+    /** Constructor requerido por el contenedor de servlets. */
+    public ProductoServlet() {
+        this(new ProductoDAO());
+    }
+
+    /**
+     * Constructor para pruebas: permite sustituir la capa de datos.
+     *
+     * @param productoDAO DAO que atenderá las operaciones de persistencia
+     */
+    ProductoServlet(ProductoDAO productoDAO) {
+        this.productoDAO = productoDAO;
+    }
 
     @Override
-    protected void doGet(HttpServletRequest peticion, HttpServletResponse respuesta)
-            throws ServletException, IOException {
+    protected void doGet(HttpServletRequest peticion, HttpServletResponse respuesta) {
         String accion = Optional.ofNullable(peticion.getParameter("accion")).orElse("listar");
         try {
             switch (accion) {
@@ -46,14 +63,13 @@ public class ProductoServlet extends HttpServlet {
                 default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
                         "Acción GET no reconocida: " + accion);
             }
-        } catch (SQLException excepcion) {
-            throw new ServletException("No fue posible consultar el catálogo de productos.", excepcion);
+        } catch (SQLException | ServletException | IOException excepcion) {
+            manejarError(peticion, respuesta, excepcion);
         }
     }
 
     @Override
-    protected void doPost(HttpServletRequest peticion, HttpServletResponse respuesta)
-            throws ServletException, IOException {
+    protected void doPost(HttpServletRequest peticion, HttpServletResponse respuesta) {
         String accion = Optional.ofNullable(peticion.getParameter("accion")).orElse("");
         try {
             switch (accion) {
@@ -63,14 +79,29 @@ public class ProductoServlet extends HttpServlet {
                 default -> respuesta.sendError(HttpServletResponse.SC_BAD_REQUEST,
                         "Acción POST no reconocida: " + accion);
             }
-        } catch (SQLException excepcion) {
-            throw new ServletException("No fue posible guardar los cambios en el catálogo.", excepcion);
+        } catch (SQLException | ServletException | IOException excepcion) {
+            manejarError(peticion, respuesta, excepcion);
+        }
+    }
+
+    private void manejarError(HttpServletRequest peticion, HttpServletResponse respuesta,
+                              Exception excepcion) {
+        REGISTRO.log(Level.SEVERE, excepcion,
+                () -> "Error al procesar " + peticion.getMethod() + " " + peticion.getRequestURI());
+        if (respuesta.isCommitted()) {
+            return;
+        }
+        try {
+            respuesta.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "No fue posible procesar la solicitud.");
+        } catch (IOException excepcionRespuesta) {
+            REGISTRO.log(Level.SEVERE, "No se pudo enviar la respuesta de error.", excepcionRespuesta);
         }
     }
 
     private void listar(HttpServletRequest peticion, HttpServletResponse respuesta)
             throws SQLException, ServletException, IOException {
-        peticion.setAttribute("productos", PRODUCTO_DAO.listar());
+        peticion.setAttribute("productos", productoDAO.listar());
         peticion.getRequestDispatcher(VISTA_LISTA).forward(peticion, respuesta);
     }
 
@@ -81,7 +112,7 @@ public class ProductoServlet extends HttpServlet {
             respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
         }
-        Optional<Producto> producto = PRODUCTO_DAO.buscarPorId(id);
+        Optional<Producto> producto = productoDAO.buscarPorId(id);
         if (producto.isEmpty()) {
             respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
@@ -100,7 +131,7 @@ public class ProductoServlet extends HttpServlet {
         }
 
         if (errores.isEmpty()) {
-            int filas = creacion ? PRODUCTO_DAO.insertar(producto) : PRODUCTO_DAO.actualizar(producto);
+            int filas = creacion ? productoDAO.insertar(producto) : productoDAO.actualizar(producto);
             if (filas == 1) {
                 String aviso = creacion ? "creado" : "actualizado";
                 respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=" + aviso);
@@ -119,7 +150,7 @@ public class ProductoServlet extends HttpServlet {
             respuesta.sendRedirect(peticion.getContextPath() + RUTA_NO_ENCONTRADO);
             return;
         }
-        int filas = PRODUCTO_DAO.eliminar(id);
+        int filas = productoDAO.eliminar(id);
         String aviso = filas == 1 ? "eliminado" : "no_encontrado";
         respuesta.sendRedirect(peticion.getContextPath() + "/productos?aviso=" + aviso);
     }
